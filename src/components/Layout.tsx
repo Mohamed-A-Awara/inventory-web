@@ -116,10 +116,7 @@ export function Layout() {
           <div className="ms-auto flex items-center gap-3">
             <LanguageSwitch />
             <div className="hidden items-center gap-2 sm:flex">
-              <div className="text-end">
-                <p className="text-sm font-semibold text-slate-800">{user?.name}</p>
-                <p className="text-xs text-slate-500">{t(`roles.${role}` as TranslationKey)}</p>
-              </div>
+              <p className="text-sm font-semibold text-slate-800">{user?.name}</p>
               <Badge tone={role === 'admin' ? 'violet' : role === 'manager' ? 'sky' : 'slate'}>
                 {t(`roles.${role}` as TranslationKey)}
               </Badge>

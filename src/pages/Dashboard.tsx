@@ -108,8 +108,11 @@ export function Dashboard() {
                   </div>
                   <div className="flex items-center gap-3">
                     <Badge tone={movementTone[movement.type]}>{t(`movements.${movement.type}`)}</Badge>
-                    <span className="w-16 text-end text-sm font-semibold text-slate-700">
-                      {movement.type === 'out' ? '−' : '+'}
+                    <span
+                      dir="ltr"
+                      className="w-16 text-end text-sm font-semibold text-slate-700"
+                    >
+                      {movement.type === 'out' ? '−' : movement.type === 'in' ? '+' : '='}
                       {num(movement.quantity)}
                     </span>
                   </div>
