@@ -9,9 +9,22 @@ import { Table } from '../components/ui/Table';
 import { api, ApiError } from '../lib/api';
 import { useI18n, type TranslationKey } from '../lib/i18n';
 import { useAsync } from '../lib/useAsync';
-import type { Role, User } from '../lib/types';
+import type { Permission, Role, User } from '../lib/types';
 
-const roles: Role[] = ['admin', 'manager', 'cashier'];
+const roles: Role[] = ['admin', 'manager', 'hr', 'accountant', 'warehouse', 'cashier'];
+
+const allPermissions: Permission[] = [
+  'stock.adjust',
+  'stock.transfer',
+  'stock.count',
+  'stock.writeoff',
+  'purchase.manage',
+  'custody.manage',
+  'finance.expenses',
+  'finance.reports',
+  'people.manage',
+  'user.manage',
+];
 
 export function Users() {
   const { t, date } = useI18n();
@@ -19,6 +32,9 @@ export function Users() {
   const [search, setSearch] = useState('');
   const [open, setOpen] = useState(false);
   const [resetting, setResetting] = useState<User | null>(null);
+  const [editingPerms, setEditingPerms] = useState<{ user: User; values: Permission[] } | null>(
+    null,
+  );
   const [notice, setNotice] = useState<string | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -64,6 +80,23 @@ export function Users() {
       users.reload();
     } catch (caught) {
       setProblem(caught instanceof ApiError ? caught.message : t('error.generic'));
+    }
+  }
+
+  async function savePermissions(event: FormEvent) {
+    event.preventDefault();
+    if (!editingPerms) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      await api.users.update(editingPerms.user.id, { permissions: editingPerms.values });
+      setNotice(t('users.permissionsSaved'));
+      setEditingPerms(null);
+      users.reload();
+    } catch (caught) {
+      setProblem(caught instanceof ApiError ? caught.message : t('error.generic'));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -177,6 +210,15 @@ export function Users() {
                     </button>
                     <button
                       type="button"
+                      className="text-xs font-medium text-sky-700 hover:underline"
+                      onClick={() =>
+                        setEditingPerms({ user, values: (user.permissions ?? []) as Permission[] })
+                      }
+                    >
+                      {t('users.permissions')}
+                    </button>
+                    <button
+                      type="button"
                       className="text-xs font-medium text-slate-600 hover:underline"
                       onClick={() => void toggleActive(user)}
                     >
@@ -274,6 +316,56 @@ export function Users() {
                 onChange={(event) => setNewPassword(event.target.value)}
               />
             </Field>
+          </form>
+        </Modal>
+      ) : null}
+      {editingPerms ? (
+        <Modal
+          title={`${t('users.permissions')} · ${editingPerms.user.name}`}
+          onClose={() => setEditingPerms(null)}
+          footer={
+            <>
+              <Button variant="ghost" onClick={() => setEditingPerms(null)}>
+                {t('common.cancel')}
+              </Button>
+              <Button form="perms-form" type="submit" disabled={busy}>
+                {busy ? t('common.saving') : t('common.save')}
+              </Button>
+            </>
+          }
+        >
+          <form id="perms-form" onSubmit={savePermissions} className="space-y-3">
+            <p className="text-sm text-slate-600">{t('users.permissionsHint')}</p>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {allPermissions.map((permission) => {
+                const checked = editingPerms.values.includes(permission);
+                return (
+                  <label
+                    key={permission}
+                    className="flex items-start gap-2 rounded-xl border border-slate-200 px-3 py-2 text-sm"
+                  >
+                    <input
+                      type="checkbox"
+                      className="mt-0.5"
+                      checked={checked}
+                      onChange={() =>
+                        setEditingPerms({
+                          ...editingPerms,
+                          values: checked
+                            ? editingPerms.values.filter((item) => item !== permission)
+                            : [...editingPerms.values, permission],
+                        })
+                      }
+                    />
+                    <span>
+                      <span className="block font-medium text-slate-700">
+                        {t(`perms.${permission}` as TranslationKey)}
+                      </span>
+                    </span>
+                  </label>
+                );
+              })}
+            </div>
           </form>
         </Modal>
       ) : null}

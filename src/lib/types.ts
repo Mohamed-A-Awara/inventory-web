@@ -1,13 +1,26 @@
-export type Role = 'admin' | 'manager' | 'hr' | 'cashier';
+export type Role = 'admin' | 'manager' | 'hr' | 'accountant' | 'warehouse' | 'cashier';
 export type Unit = 'piece' | 'box' | 'kg' | 'liter' | 'pack' | 'meter';
 export type MovementType = 'in' | 'out' | 'adjustment';
 export type PurchaseOrderStatus = 'draft' | 'ordered' | 'received' | 'cancelled';
+
+export type Permission =
+  | 'stock.adjust'
+  | 'stock.transfer'
+  | 'stock.count'
+  | 'stock.writeoff'
+  | 'purchase.manage'
+  | 'custody.manage'
+  | 'finance.expenses'
+  | 'finance.reports'
+  | 'people.manage'
+  | 'user.manage';
 
 export interface User {
   id: string;
   name: string;
   email: string;
   role: Role;
+  permissions?: Permission[];
   active?: boolean;
   createdAt?: string;
 }
@@ -280,4 +293,188 @@ export interface CustodyMovement {
   reason: string;
   createdBy: Ref | null;
   createdAt: string;
+}
+
+export type MovementCause =
+  | 'purchase'
+  | 'sale'
+  | 'transfer'
+  | 'custody'
+  | 'damage'
+  | 'count'
+  | 'supplier_return'
+  | 'other';
+
+export interface Transfer {
+  id: string;
+  code: string;
+  from: Ref | null;
+  to: Ref | null;
+  status: 'draft' | 'sent' | 'received' | 'cancelled';
+  lines: { product: Ref; quantity: number }[];
+  totalUnits: number;
+  note: string;
+  createdBy: Ref | null;
+  sentBy: Ref | null;
+  sentAt: string | null;
+  receivedBy: Ref | null;
+  receivedAt: string | null;
+  cancelledAt: string | null;
+  createdAt: string;
+}
+
+export interface StockCountLine {
+  product: Ref & { costPrice: number };
+  expectedQuantity: number;
+  countedQuantity: number | null;
+  difference: number | null;
+}
+
+export interface StockCount {
+  id: string;
+  code: string;
+  warehouse: Ref | null;
+  status: 'draft' | 'closed';
+  lines: StockCountLine[];
+  linesCount: number;
+  countedLines: number;
+  surplus: number;
+  shortage: number;
+  note: string;
+  createdBy: Ref | null;
+  closedBy: Ref | null;
+  closedAt: string | null;
+  createdAt: string;
+}
+
+export interface SupplierReturn {
+  id: string;
+  code: string;
+  supplier: Ref | null;
+  warehouse: Ref | null;
+  status: 'draft' | 'completed' | 'cancelled';
+  lines: { product: Ref; quantity: number; unitCost: number; lineTotal: number }[];
+  total: number;
+  reason: string;
+  createdBy: Ref | null;
+  completedBy: Ref | null;
+  completedAt: string | null;
+  createdAt: string;
+}
+
+export type WriteOffKind = 'damaged' | 'expired' | 'lost' | 'other';
+
+export interface WriteOff {
+  id: string;
+  code: string;
+  warehouse: Ref | null;
+  product: Ref | null;
+  quantity: number;
+  kind: WriteOffKind;
+  value: number;
+  reason: string;
+  createdBy: Ref | null;
+  createdAt: string;
+}
+
+export interface WriteOffSummary {
+  from: string;
+  to: string;
+  rows: { kind: WriteOffKind; count: number; units: number; value: number }[];
+  total: number;
+}
+
+export type ExpenseCategory =
+  | 'rent'
+  | 'salaries'
+  | 'utilities'
+  | 'transport'
+  | 'maintenance'
+  | 'supplies'
+  | 'other';
+
+export interface Expense {
+  id: string;
+  date: string;
+  category: ExpenseCategory;
+  amount: number;
+  description: string;
+  department: Ref | null;
+  supplier: Ref | null;
+  createdBy: Ref | null;
+  createdAt: string;
+}
+
+export interface ExpenseSummary {
+  from: string;
+  to: string;
+  total: number;
+  rows: { category: ExpenseCategory; count: number; amount: number }[];
+  months: { month: string; amount: number }[];
+}
+
+export interface ProductMargin {
+  product: { id: string; name: string; sku: string };
+  unitsSold: number;
+  revenue: number;
+  cost: number;
+  margin: number;
+  marginPercent: number;
+}
+
+export interface MarginReport {
+  from: string;
+  to: string;
+  items: ProductMargin[];
+  totals: {
+    unitsSold: number;
+    revenue: number;
+    cost: number;
+    margin: number;
+    marginPercent: number;
+  };
+}
+
+export interface ProfitReport {
+  from: string;
+  to: string;
+  revenue: number;
+  costOfGoodsSold: number;
+  grossMargin: number;
+  expenses: number;
+  netProfit: number;
+  marginPercent: number;
+}
+
+export interface PurchasesReport {
+  from: string;
+  to: string;
+  items: { product: Ref; units: number; cost: number }[];
+  totals: { units: number; cost: number };
+}
+
+export interface DepartmentReportRow {
+  department: { id: string; name: string };
+  employees: number;
+  activeEmployees: number;
+  present: number;
+  late: number;
+  absent: number;
+  leave: number;
+  workedHours: number;
+  custodyHeld: number;
+  custodyLost: number;
+  expenses: number;
+}
+
+export interface MyAttendance {
+  employee: { id: string; name: string; code: string };
+  today: string;
+  items: AttendanceRow[];
+  totals: { present: number; late: number; absent: number; leave: number; workedMinutes: number };
+}
+
+export interface MyLeaves {
+  employee: { id: string; name: string; code: string };
+  items: LeaveRequest[];
 }

@@ -29,15 +29,31 @@ right-to-left layout.
   sheet for those days.
 - **Custody**: what each person holds, returning units, recording a shortage, the
   full history of one record, and a "who holds what" balance per person.
+- **Transfers**: stock moving between warehouses, with send, receive and cancel on
+  the row, so a draft is visibly not stock yet.
+- **Stock counts**: the sheet per warehouse with expected, counted and the
+  difference worked out as you type; closing it writes the differences into the
+  ledger.
+- **Returns and damage**: supplier returns on one tab, write-offs (damaged,
+  expired, lost) on the other, with the month's written-off value at the top.
+- **Expenses**: rent, wages, bills and the rest, with the period total, the biggest
+  category and the entry count.
+- **Profit and margin**: four tabs. Profit (sales, cost of goods, expenses, net
+  profit), margin per product, what was bought, and one row per department.
+- **My day**: for anyone whose login is linked to an employee record. Clock in,
+  clock out, this month's days, hours worked, and asking for leave.
 - **Users**: admin only. Create accounts, change roles, deactivate, reset a
-  password.
+  password, and give one person an extra permission without changing their role.
 
-Roles are `admin`, `manager`, `hr` and `cashier`. HR gets the people screens;
-managers get those plus purchasing, reports and custody; cashiers get the day to
-day stock screens.
+Roles are `admin`, `manager`, `hr`, `accountant`, `warehouse` and `cashier`. HR
+gets the people screens; the accountant gets expenses and the money reports; the
+warehouse role gets the stock screens (transfers, counts, write-offs, returns);
+managers get everything except logins; cashiers get the day to day stock screens.
 
-The navigation hides what a role cannot do, and the API enforces the same rules
-again, so a hidden button is never the only protection.
+Screens are gated on permissions, not on role names: the API sends the list of
+abilities an account has (role defaults plus any extras), and the navigation and
+the route guards read that list. The API enforces the same rules again, so a
+hidden button is never the only protection.
 
 ## Running it
 

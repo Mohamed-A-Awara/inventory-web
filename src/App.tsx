@@ -3,6 +3,12 @@ import { Layout } from './components/Layout';
 import { useAuth } from './lib/auth';
 import { useI18n } from './lib/i18n';
 import { Attendance } from './pages/Attendance';
+import { Expenses } from './pages/Expenses';
+import { Finance } from './pages/Finance';
+import { MyDay } from './pages/MyDay';
+import { Returns } from './pages/Returns';
+import { StockCounts } from './pages/StockCounts';
+import { Transfers } from './pages/Transfers';
 import { Custody } from './pages/Custody';
 import { Dashboard } from './pages/Dashboard';
 import { Employees } from './pages/Employees';
@@ -17,9 +23,18 @@ import { Stock } from './pages/Stock';
 import { Suppliers } from './pages/Suppliers';
 import { Users } from './pages/Users';
 import { Warehouses } from './pages/Warehouses';
-import type { Role } from './lib/types';
+import { can } from './lib/access';
+import type { Permission, Role } from './lib/types';
 
-function Guard({ children, roles }: { children: JSX.Element; roles?: Role[] }) {
+function Guard({
+  children,
+  roles,
+  permissions,
+}: {
+  children: JSX.Element;
+  roles?: Role[];
+  permissions?: Permission[];
+}) {
   const { user, loading } = useAuth();
   const { t } = useI18n();
 
@@ -33,6 +48,9 @@ function Guard({ children, roles }: { children: JSX.Element; roles?: Role[] }) {
 
   if (!user) return <Navigate to="/login" replace />;
   if (roles && !roles.includes(user.role)) return <Navigate to="/" replace />;
+  if (permissions && !permissions.some((permission) => can(user, permission))) {
+    return <Navigate to="/" replace />;
+  }
   return children;
 }
 
@@ -68,6 +86,47 @@ export function App() {
           }
         />
         <Route path="/attendance" element={<Attendance />} />
+        <Route path="/my-day" element={<MyDay />} />
+        <Route
+          path="/transfers"
+          element={
+            <Guard permissions={['stock.transfer']}>
+              <Transfers />
+            </Guard>
+          }
+        />
+        <Route
+          path="/stock-counts"
+          element={
+            <Guard permissions={['stock.count']}>
+              <StockCounts />
+            </Guard>
+          }
+        />
+        <Route
+          path="/returns"
+          element={
+            <Guard permissions={['purchase.manage', 'stock.writeoff']}>
+              <Returns />
+            </Guard>
+          }
+        />
+        <Route
+          path="/expenses"
+          element={
+            <Guard permissions={['finance.expenses']}>
+              <Expenses />
+            </Guard>
+          }
+        />
+        <Route
+          path="/finance"
+          element={
+            <Guard permissions={['finance.reports']}>
+              <Finance />
+            </Guard>
+          }
+        />
         <Route
           path="/leaves"
           element={

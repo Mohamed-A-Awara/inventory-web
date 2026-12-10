@@ -3,13 +3,16 @@ import { useAuth } from '../lib/auth';
 import { useI18n, type TranslationKey } from '../lib/i18n';
 import { LanguageSwitch } from './LanguageSwitch';
 import { Badge } from './ui/Badge';
-import type { Role } from '../lib/types';
+import { can } from '../lib/access';
+import type { Permission, Role } from '../lib/types';
 
 interface NavItem {
   to: string;
   key: TranslationKey;
   icon: JSX.Element;
   roles?: Role[];
+  /** Any one of these is enough to see the link. */
+  permissions?: Permission[];
 }
 
 const icon = (path: string) => (
@@ -26,12 +29,16 @@ const groups: { title: TranslationKey; items: NavItem[] }[] = [
       { to: '/movements', key: 'nav.movements', icon: icon('M4 8h13l-3-3m3 3-3 3M20 16H7l3-3m-3 3 3 3') },
       { to: '/purchase-orders', key: 'nav.purchaseOrders', icon: icon('M7 4h10l2 4v12H5V8l2-4zm0 4h10M9 12h6M9 16h6'), roles: ['admin', 'manager'] },
       { to: '/stock', key: 'nav.stock', icon: icon('M4 7l8-3 8 3v10l-8 3-8-3V7zm8 3 8-3m-8 3L4 7m8 3v10') },
+      { to: '/transfers', key: 'nav.transfers', icon: icon('M4 8h13l-3-3m3 3-3 3M20 16H7l3-3m-3 3 3 3'), permissions: ['stock.transfer'] },
+      { to: '/stock-counts', key: 'nav.stockCounts', icon: icon('M8 6h8M8 12h8M8 18h5M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z'), permissions: ['stock.count'] },
+      { to: '/returns', key: 'nav.returns', icon: icon('M9 14l-4-4 4-4M5 10h9a4 4 0 0 1 0 8H9'), permissions: ['purchase.manage', 'stock.writeoff'] },
     ],
   },
   {
     title: 'nav.section.people',
     items: [
       { to: '/employees', key: 'nav.employees', icon: icon('M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 8h2m-1-1v2'), roles: ['admin', 'manager', 'hr'] },
+      { to: '/my-day', key: 'nav.myDay', icon: icon('M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zm-6 8a6 6 0 0 1 12 0M16 11l2 2 3-3') },
       { to: '/attendance', key: 'nav.attendance', icon: icon('M12 8v4l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z') },
       { to: '/leaves', key: 'nav.leaves', icon: icon('M8 3v4m8-4v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z'), roles: ['admin', 'manager', 'hr'] },
       { to: '/custody', key: 'nav.custody', icon: icon('M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 7h16v12H4V7zm8 4v4'), roles: ['admin', 'manager', 'hr'] },
@@ -48,7 +55,9 @@ const groups: { title: TranslationKey; items: NavItem[] }[] = [
   {
     title: 'nav.section.admin',
     items: [
-      { to: '/reports', key: 'nav.reports', icon: icon('M5 19V5m0 14h14M9 15V9m4 6V6m4 9v-4'), roles: ['admin', 'manager'] },
+      { to: '/reports', key: 'nav.reports', icon: icon('M5 19V5m0 14h14M9 15V9m4 6V6m4 9v-4'), permissions: ['finance.reports'] },
+      { to: '/expenses', key: 'nav.expenses', icon: icon('M4 6h16v12H4V6zm4 6h8'), permissions: ['finance.expenses'] },
+      { to: '/finance', key: 'nav.finance', icon: icon('M12 3v18M8 7h6a3 3 0 0 1 0 6H8m0 0h7'), permissions: ['finance.reports'] },
       { to: '/users', key: 'nav.users', icon: icon('M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19 19v-1a3 3 0 0 0-2-2.8'), roles: ['admin'] },
     ],
   },
@@ -76,7 +85,12 @@ export function Layout() {
 
         <nav className="flex-1 space-y-6">
           {groups.map((group) => {
-            const items = group.items.filter((item) => !item.roles || item.roles.includes(role));
+            const items = group.items.filter((item) => {
+              if (item.permissions) {
+                return item.permissions.some((permission) => can(user, permission));
+              }
+              return !item.roles || item.roles.includes(role);
+            });
             if (items.length === 0) return null;
             return (
               <div key={group.title}>

@@ -2,6 +2,20 @@ import type {
   AttendanceRow,
   AttendanceSummaryRow,
   Category,
+  DepartmentReportRow,
+  Expense,
+  ExpenseSummary,
+  MarginReport,
+  MyAttendance,
+  MyLeaves,
+  Permission,
+  ProfitReport,
+  PurchasesReport,
+  StockCount,
+  SupplierReturn,
+  Transfer,
+  WriteOff,
+  WriteOffSummary,
   CustodyBalance,
   CustodyMovement,
   CustodyRecord,
@@ -212,6 +226,16 @@ export const api = {
     lowStock: () => request<{ items: LowStockRow[] }>('/reports/low-stock'),
     stockValue: (groupBy: 'category' | 'warehouse') =>
       request<{ groupBy: string; rows: ReportRow[] }>(`/reports/stock-value?groupBy=${groupBy}`),
+    margin: (params: { from?: string; to?: string } = {}) =>
+      request<MarginReport>(`/reports/margin${query(params)}`),
+    purchases: (params: { from?: string; to?: string } = {}) =>
+      request<PurchasesReport>(`/reports/purchases${query(params)}`),
+    profit: (params: { from?: string; to?: string } = {}) =>
+      request<ProfitReport>(`/reports/profit${query(params)}`),
+    departments: (params: { from?: string; to?: string } = {}) =>
+      request<{ from: string; to: string; rows: DepartmentReportRow[] }>(
+        `/reports/departments${query(params)}`,
+      ),
     movements: (days = 30) =>
       request<{ from: string; to: string; rows: MovementDay[] }>(
         `/reports/movements${query({ from: new Date(Date.now() - days * 86400000).toISOString() })}`,
@@ -270,6 +294,11 @@ export const api = {
       request<AttendanceRow>('/attendance/check-out', { method: 'POST', body }),
     mark: (body: { employee: string; day: string; status: string; note?: string }) =>
       request<AttendanceRow>('/attendance/mark', { method: 'POST', body }),
+    me: (params: { from?: string; to?: string } = {}) =>
+      request<MyAttendance>(`/attendance/me${query(params)}`),
+    meCheckIn: (shift?: string | null) =>
+      request<AttendanceRow>('/attendance/me/check-in', { method: 'POST', body: { shift } }),
+    meCheckOut: () => request<AttendanceRow>('/attendance/me/check-out', { method: 'POST' }),
   },
 
   leaves: {
@@ -286,6 +315,9 @@ export const api = {
     decide: (id: string, status: 'approved' | 'rejected', note?: string) =>
       request<LeaveRequest>(`/leaves/${id}`, { method: 'PATCH', body: { status, note } }),
     remove: (id: string) => request<void>(`/leaves/${id}`, { method: 'DELETE' }),
+    mine: () => request<MyLeaves>('/leaves/me'),
+    requestMine: (body: { type: string; from: string; to: string; reason?: string }) =>
+      request<unknown>('/leaves/me', { method: 'POST', body }),
   },
 
   custody: {
@@ -309,13 +341,76 @@ export const api = {
       request<{ custody: CustodyRecord; movements: CustodyMovement[] }>(`/custody/${id}/history`),
   },
 
+  transfers: {
+    list: (params: { page?: number; limit?: number; status?: string; search?: string } = {}) =>
+      request<Page<Transfer>>(`/transfers${query(params)}`),
+    get: (id: string) => request<Transfer>(`/transfers/${id}`),
+    create: (body: Json) => request<Transfer>('/transfers', { method: 'POST', body }),
+    send: (id: string) => request<Transfer>(`/transfers/${id}/send`, { method: 'POST' }),
+    receive: (id: string) => request<Transfer>(`/transfers/${id}/receive`, { method: 'POST' }),
+    cancel: (id: string) => request<Transfer>(`/transfers/${id}/cancel`, { method: 'POST' }),
+  },
+
+  stockCounts: {
+    list: (params: { page?: number; limit?: number; status?: string; warehouse?: string } = {}) =>
+      request<Page<StockCount>>(`/stock-counts${query(params)}`),
+    get: (id: string) => request<StockCount>(`/stock-counts/${id}`),
+    create: (body: Json) => request<StockCount>('/stock-counts', { method: 'POST', body }),
+    saveLines: (id: string, lines: { product: string; countedQuantity: number }[]) =>
+      request<StockCount>(`/stock-counts/${id}/lines`, { method: 'PATCH', body: { lines } }),
+    close: (id: string) => request<StockCount>(`/stock-counts/${id}/close`, { method: 'POST' }),
+  },
+
+  supplierReturns: {
+    list: (params: { page?: number; limit?: number; status?: string; search?: string } = {}) =>
+      request<Page<SupplierReturn>>(`/supplier-returns${query(params)}`),
+    create: (body: Json) => request<SupplierReturn>('/supplier-returns', { method: 'POST', body }),
+    complete: (id: string) =>
+      request<SupplierReturn>(`/supplier-returns/${id}/complete`, { method: 'POST' }),
+    cancel: (id: string) =>
+      request<SupplierReturn>(`/supplier-returns/${id}/cancel`, { method: 'POST' }),
+  },
+
+  writeOffs: {
+    list: (params: { page?: number; limit?: number; kind?: string; warehouse?: string } = {}) =>
+      request<Page<WriteOff>>(`/write-offs${query(params)}`),
+    create: (body: Json) => request<WriteOff>('/write-offs', { method: 'POST', body }),
+    summary: (params: { from?: string; to?: string } = {}) =>
+      request<WriteOffSummary>(`/write-offs/summary${query(params)}`),
+  },
+
+  expenses: {
+    list: (params: {
+      page?: number;
+      limit?: number;
+      category?: string;
+      department?: string;
+      from?: string;
+      to?: string;
+    } = {}) =>
+      request<Page<Expense> & { sum: number }>(`/expenses${query(params)}`),
+    create: (body: Json) => request<Expense>('/expenses', { method: 'POST', body }),
+    update: (id: string, body: Json) =>
+      request<Expense>(`/expenses/${id}`, { method: 'PATCH', body }),
+    remove: (id: string) => request<void>(`/expenses/${id}`, { method: 'DELETE' }),
+    summary: (params: { from?: string; to?: string } = {}) =>
+      request<ExpenseSummary>(`/expenses/summary${query(params)}`),
+  },
+
   users: {
     list: (params: { page?: number; limit?: number; search?: string; role?: string } = {}) =>
       request<Page<User>>(`/users${query(params)}`),
-    create: (body: { name: string; email: string; password: string; role: Role }) =>
-      request<User>('/users', { method: 'POST', body }),
-    update: (id: string, body: { name?: string; role?: Role; active?: boolean }) =>
-      request<User>(`/users/${id}`, { method: 'PATCH', body }),
+    create: (body: {
+      name: string;
+      email: string;
+      password: string;
+      role: Role;
+      permissions?: Permission[];
+    }) => request<User>('/users', { method: 'POST', body }),
+    update: (
+      id: string,
+      body: { name?: string; role?: Role; active?: boolean; permissions?: Permission[] },
+    ) => request<User>(`/users/${id}`, { method: 'PATCH', body }),
     resetPassword: (id: string, password: string) =>
       request<void>(`/users/${id}/password`, { method: 'POST', body: { password } }),
   },
