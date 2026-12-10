@@ -1,0 +1,216 @@
+import type {
+  Category,
+  LowStockRow,
+  Movement,
+  MovementDay,
+  Overview,
+  Page,
+  Product,
+  PurchaseOrder,
+  PurchaseOrderStatus,
+  ReportRow,
+  Role,
+  StockRow,
+  Supplier,
+  User,
+  Warehouse,
+} from './types';
+
+const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+const TOKEN_KEY = 'makhzan.token';
+
+export class ApiError extends Error {
+  status: number;
+
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+  }
+}
+
+export function readToken(): string | null {
+  try {
+    return localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function writeToken(token: string | null): void {
+  try {
+    if (token) localStorage.setItem(TOKEN_KEY, token);
+    else localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    /* storage can be unavailable in private modes */
+  }
+}
+
+type Json = Record<string, unknown>;
+
+async function send<T>(path: string, init: RequestInit = {}): Promise<T> {
+  const token = readToken();
+  let response: Response;
+  try {
+    response = await fetch(`${API_URL}/api${path}`, {
+      ...init,
+      headers: {
+        ...(init.body ? { 'Content-Type': 'application/json' } : {}),
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.headers ?? {}),
+      },
+    });
+  } catch {
+    throw new ApiError('network', 0);
+  }
+
+  if (response.status === 204) return undefined as T;
+
+  const text = await response.text();
+  const payload = text ? (JSON.parse(text) as unknown) : undefined;
+
+  if (!response.ok) {
+    const data = (payload ?? {}) as Json;
+    const message =
+      (typeof data.error === 'string' && data.error) ||
+      (typeof data.message === 'string' && data.message) ||
+      `Request failed (${response.status})`;
+    throw new ApiError(message, response.status);
+  }
+
+  return payload as T;
+}
+
+function request<T>(path: string, options: { method?: string; body?: unknown } = {}): Promise<T> {
+  return send<T>(path, {
+    method: options.method ?? 'GET',
+    body: options.body === undefined ? undefined : JSON.stringify(options.body),
+  });
+}
+
+function query(params: Record<string, string | number | boolean | undefined | null>): string {
+  const search = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined || value === null || value === '') continue;
+    search.set(key, String(value));
+  }
+  const text = search.toString();
+  return text ? `?${text}` : '';
+}
+
+export interface AuthResult {
+  user: User;
+  accessToken: string;
+  refreshToken: string;
+}
+
+export const api = {
+  auth: {
+    login: (email: string, password: string) =>
+      request<AuthResult>('/auth/login', { method: 'POST', body: { email, password } }),
+    me: () => request<User>('/auth/me'),
+    logout: () => request<void>('/auth/logout', { method: 'POST' }),
+    changePassword: (currentPassword: string, newPassword: string) =>
+      request<void>('/auth/me/password', {
+        method: 'PATCH',
+        body: { currentPassword, newPassword },
+      }),
+  },
+
+  products: {
+    list: (params: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      category?: string;
+      supplier?: string;
+      active?: boolean;
+    }) => request<Page<Product>>(`/products${query(params)}`),
+    get: (id: string) => request<Product>(`/products/${id}`),
+    create: (body: Json) => request<Product>('/products', { method: 'POST', body }),
+    update: (id: string, body: Json) =>
+      request<Product>(`/products/${id}`, { method: 'PATCH', body }),
+    remove: (id: string) => request<void>(`/products/${id}`, { method: 'DELETE' }),
+  },
+
+  categories: {
+    list: (params: { page?: number; limit?: number; search?: string } = {}) =>
+      request<Page<Category>>(`/categories${query(params)}`),
+    create: (body: Json) => request<Category>('/categories', { method: 'POST', body }),
+    update: (id: string, body: Json) =>
+      request<Category>(`/categories/${id}`, { method: 'PATCH', body }),
+    remove: (id: string) => request<void>(`/categories/${id}`, { method: 'DELETE' }),
+  },
+
+  suppliers: {
+    list: (params: { page?: number; limit?: number; search?: string; active?: boolean } = {}) =>
+      request<Page<Supplier>>(`/suppliers${query(params)}`),
+    create: (body: Json) => request<Supplier>('/suppliers', { method: 'POST', body }),
+    update: (id: string, body: Json) =>
+      request<Supplier>(`/suppliers/${id}`, { method: 'PATCH', body }),
+    remove: (id: string) => request<void>(`/suppliers/${id}`, { method: 'DELETE' }),
+  },
+
+  warehouses: {
+    list: (params: { page?: number; limit?: number; search?: string; active?: boolean } = {}) =>
+      request<Page<Warehouse>>(`/warehouses${query(params)}`),
+    create: (body: Json) => request<Warehouse>('/warehouses', { method: 'POST', body }),
+    update: (id: string, body: Json) =>
+      request<Warehouse>(`/warehouses/${id}`, { method: 'PATCH', body }),
+    remove: (id: string) => request<void>(`/warehouses/${id}`, { method: 'DELETE' }),
+  },
+
+  stock: {
+    list: (params: { page?: number; limit?: number; warehouse?: string; search?: string; low?: boolean } = {}) =>
+      request<Page<StockRow>>(`/stock${query(params)}`),
+  },
+
+  movements: {
+    list: (params: {
+      page?: number;
+      limit?: number;
+      product?: string;
+      warehouse?: string;
+      type?: string;
+      from?: string;
+      to?: string;
+    }) => request<Page<Movement>>(`/movements${query(params)}`),
+    create: (body: Json) => request<Movement>('/movements', { method: 'POST', body }),
+  },
+
+  purchaseOrders: {
+    list: (params: { page?: number; limit?: number; status?: string; search?: string } = {}) =>
+      request<Page<PurchaseOrder>>(`/purchase-orders${query(params)}`),
+    get: (id: string) => request<PurchaseOrder>(`/purchase-orders/${id}`),
+    create: (body: Json) => request<PurchaseOrder>('/purchase-orders', { method: 'POST', body }),
+    setStatus: (id: string, status: PurchaseOrderStatus) =>
+      request<PurchaseOrder>(`/purchase-orders/${id}/status`, {
+        method: 'PATCH',
+        body: { status },
+      }),
+    receive: (id: string) =>
+      request<PurchaseOrder>(`/purchase-orders/${id}/receive`, { method: 'POST' }),
+  },
+
+  reports: {
+    overview: () => request<Overview>('/reports/overview'),
+    lowStock: () => request<{ items: LowStockRow[] }>('/reports/low-stock'),
+    stockValue: (groupBy: 'category' | 'warehouse') =>
+      request<{ groupBy: string; rows: ReportRow[] }>(`/reports/stock-value?groupBy=${groupBy}`),
+    movements: (days = 30) =>
+      request<{ from: string; to: string; rows: MovementDay[] }>(
+        `/reports/movements${query({ from: new Date(Date.now() - days * 86400000).toISOString() })}`,
+      ),
+  },
+
+  users: {
+    list: (params: { page?: number; limit?: number; search?: string; role?: string } = {}) =>
+      request<Page<User>>(`/users${query(params)}`),
+    create: (body: { name: string; email: string; password: string; role: Role }) =>
+      request<User>('/users', { method: 'POST', body }),
+    update: (id: string, body: { name?: string; role?: Role; active?: boolean }) =>
+      request<User>(`/users/${id}`, { method: 'PATCH', body }),
+    resetPassword: (id: string, password: string) =>
+      request<void>(`/users/${id}/password`, { method: 'POST', body: { password } }),
+  },
+};
