@@ -1,5 +1,14 @@
 import type {
+  AttendanceRow,
+  AttendanceSummaryRow,
   Category,
+  CustodyBalance,
+  CustodyMovement,
+  CustodyRecord,
+  Department,
+  Employee,
+  LeaveRequest,
+  LeaveStatus,
   LowStockRow,
   Movement,
   MovementDay,
@@ -10,6 +19,7 @@ import type {
   PurchaseOrderStatus,
   ReportRow,
   Role,
+  Shift,
   StockRow,
   Supplier,
   User,
@@ -206,6 +216,97 @@ export const api = {
       request<{ from: string; to: string; rows: MovementDay[] }>(
         `/reports/movements${query({ from: new Date(Date.now() - days * 86400000).toISOString() })}`,
       ),
+  },
+
+  departments: {
+    list: (params: { page?: number; limit?: number; search?: string; active?: boolean } = {}) =>
+      request<Page<Department>>(`/departments${query(params)}`),
+    create: (body: Json) => request<Department>('/departments', { method: 'POST', body }),
+    update: (id: string, body: Json) =>
+      request<Department>(`/departments/${id}`, { method: 'PATCH', body }),
+    remove: (id: string) => request<void>(`/departments/${id}`, { method: 'DELETE' }),
+  },
+
+  employees: {
+    list: (params: {
+      page?: number;
+      limit?: number;
+      search?: string;
+      department?: string;
+      status?: string;
+    } = {}) => request<Page<Employee>>(`/employees${query(params)}`),
+    get: (id: string) => request<Employee>(`/employees/${id}`),
+    create: (body: Json) => request<Employee>('/employees', { method: 'POST', body }),
+    update: (id: string, body: Json) =>
+      request<Employee>(`/employees/${id}`, { method: 'PATCH', body }),
+    remove: (id: string) => request<void>(`/employees/${id}`, { method: 'DELETE' }),
+  },
+
+  shifts: {
+    list: (params: { page?: number; limit?: number } = {}) =>
+      request<Page<Shift>>(`/shifts${query(params)}`),
+    create: (body: Json) => request<Shift>('/shifts', { method: 'POST', body }),
+    update: (id: string, body: Json) => request<Shift>(`/shifts/${id}`, { method: 'PATCH', body }),
+    remove: (id: string) => request<void>(`/shifts/${id}`, { method: 'DELETE' }),
+  },
+
+  attendance: {
+    list: (params: {
+      page?: number;
+      limit?: number;
+      employee?: string;
+      department?: string;
+      status?: string;
+      from?: string;
+      to?: string;
+    } = {}) => request<Page<AttendanceRow>>(`/attendance${query(params)}`),
+    summary: (params: { from: string; to: string; department?: string }) =>
+      request<{ items: AttendanceSummaryRow[]; from: string; to: string }>(
+        `/attendance/summary${query(params)}`,
+      ),
+    checkIn: (body: { employee: string; shift?: string | null }) =>
+      request<AttendanceRow>('/attendance/check-in', { method: 'POST', body }),
+    checkOut: (body: { employee: string }) =>
+      request<AttendanceRow>('/attendance/check-out', { method: 'POST', body }),
+    mark: (body: { employee: string; day: string; status: string; note?: string }) =>
+      request<AttendanceRow>('/attendance/mark', { method: 'POST', body }),
+  },
+
+  leaves: {
+    list: (params: {
+      page?: number;
+      limit?: number;
+      employee?: string;
+      department?: string;
+      status?: LeaveStatus;
+      from?: string;
+      to?: string;
+    } = {}) => request<Page<LeaveRequest>>(`/leaves${query(params)}`),
+    create: (body: Json) => request<LeaveRequest>('/leaves', { method: 'POST', body }),
+    decide: (id: string, status: 'approved' | 'rejected', note?: string) =>
+      request<LeaveRequest>(`/leaves/${id}`, { method: 'PATCH', body: { status, note } }),
+    remove: (id: string) => request<void>(`/leaves/${id}`, { method: 'DELETE' }),
+  },
+
+  custody: {
+    list: (params: {
+      page?: number;
+      limit?: number;
+      employee?: string;
+      product?: string;
+      warehouse?: string;
+      status?: string;
+      search?: string;
+    } = {}) => request<Page<CustodyRecord>>(`/custody${query(params)}`),
+    issue: (body: Json) => request<CustodyRecord>('/custody', { method: 'POST', body }),
+    returnUnits: (id: string, quantity: number, reason?: string) =>
+      request<CustodyRecord>(`/custody/${id}/return`, { method: 'POST', body: { quantity, reason } }),
+    writeOff: (id: string, quantity: number, reason: string) =>
+      request<CustodyRecord>(`/custody/${id}/loss`, { method: 'POST', body: { quantity, reason } }),
+    balances: (params: { employee?: string } = {}) =>
+      request<{ items: CustodyBalance[] }>(`/custody/balances${query(params)}`),
+    history: (id: string) =>
+      request<{ custody: CustodyRecord; movements: CustodyMovement[] }>(`/custody/${id}/history`),
   },
 
   users: {

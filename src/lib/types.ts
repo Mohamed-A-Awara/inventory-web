@@ -1,4 +1,4 @@
-export type Role = 'admin' | 'manager' | 'cashier';
+export type Role = 'admin' | 'manager' | 'hr' | 'cashier';
 export type Unit = 'piece' | 'box' | 'kg' | 'liter' | 'pack' | 'meter';
 export type MovementType = 'in' | 'out' | 'adjustment';
 export type PurchaseOrderStatus = 'draft' | 'ordered' | 'received' | 'cancelled';
@@ -165,4 +165,119 @@ export interface Page<T> {
   total: number;
   page: number;
   limit: number;
+}
+
+export type EmployeeStatus = 'active' | 'on_leave' | 'terminated';
+export type AttendanceStatus = 'present' | 'late' | 'absent' | 'leave';
+export type LeaveType = 'annual' | 'sick' | 'unpaid';
+export type LeaveStatus = 'pending' | 'approved' | 'rejected';
+export type CustodyStatus = 'open' | 'closed';
+export type CustodyMovementType = 'issue' | 'return' | 'loss';
+
+export interface Department {
+  id: string;
+  name: string;
+  nameAr: string;
+  description: string;
+  manager: Ref | null;
+  active: boolean;
+  createdAt: string;
+}
+
+export interface Employee {
+  id: string;
+  code: string;
+  name: string;
+  nameAr: string;
+  jobTitle: string;
+  department: Ref | null;
+  phone: string;
+  email: string;
+  hireDate: string;
+  status: EmployeeStatus;
+  hasLogin: boolean;
+  notes: string;
+  createdAt: string;
+}
+
+export interface Shift {
+  id: string;
+  name: string;
+  startTime: string;
+  endTime: string;
+  graceMinutes: number;
+  active: boolean;
+}
+
+export interface AttendanceRow {
+  id: string;
+  employee: Ref | null;
+  day: string;
+  shift: { id: string; name: string } | null;
+  checkIn: string | null;
+  checkOut: string | null;
+  status: AttendanceStatus;
+  lateMinutes: number;
+  workedMinutes: number;
+  note: string;
+}
+
+export interface AttendanceSummaryRow {
+  employee: { id: string; name: string; code: string };
+  present: number;
+  late: number;
+  absent: number;
+  leave: number;
+  lateMinutes: number;
+  workedMinutes: number;
+}
+
+export interface LeaveRequest {
+  id: string;
+  employee: Ref | null;
+  type: LeaveType;
+  from: string;
+  to: string;
+  days: number;
+  reason: string;
+  status: LeaveStatus;
+  decidedBy: { id: string; name: string } | null;
+  decidedAt: string | null;
+  decisionNote: string;
+  createdAt: string;
+}
+
+export interface CustodyRecord {
+  id: string;
+  employee: Ref | null;
+  product: (Ref & { sku?: string }) | null;
+  warehouse: Ref | null;
+  quantityIssued: number;
+  quantityReturned: number;
+  quantityLost: number;
+  remaining: number;
+  status: CustodyStatus;
+  note: string;
+  issuedBy: Ref | null;
+  issuedAt: string;
+  closedAt: string | null;
+}
+
+export interface CustodyBalance {
+  employee: { id: string; name: string; code: string };
+  openRecords: number;
+  quantityIssued: number;
+  quantityReturned: number;
+  quantityLost: number;
+  stillHeld: number;
+}
+
+export interface CustodyMovement {
+  id: string;
+  type: CustodyMovementType;
+  quantity: number;
+  remainingQuantity: number;
+  reason: string;
+  createdBy: Ref | null;
+  createdAt: string;
 }

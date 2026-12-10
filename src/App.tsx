@@ -2,7 +2,11 @@ import { Navigate, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { useAuth } from './lib/auth';
 import { useI18n } from './lib/i18n';
+import { Attendance } from './pages/Attendance';
+import { Custody } from './pages/Custody';
 import { Dashboard } from './pages/Dashboard';
+import { Employees } from './pages/Employees';
+import { Leaves } from './pages/Leaves';
 import { Login } from './pages/Login';
 import { Movements } from './pages/Movements';
 import { NotFound } from './pages/NotFound';
@@ -52,6 +56,31 @@ export function App() {
           element={
             <Guard roles={['admin', 'manager']}>
               <PurchaseOrders />
+            </Guard>
+          }
+        />
+        <Route
+          path="/employees"
+          element={
+            <Guard roles={['admin', 'manager', 'hr']}>
+              <Employees />
+            </Guard>
+          }
+        />
+        <Route path="/attendance" element={<Attendance />} />
+        <Route
+          path="/leaves"
+          element={
+            <Guard roles={['admin', 'manager', 'hr']}>
+              <Leaves />
+            </Guard>
+          }
+        />
+        <Route
+          path="/custody"
+          element={
+            <Guard roles={['admin', 'manager', 'hr']}>
+              <Custody />
             </Guard>
           }
         />

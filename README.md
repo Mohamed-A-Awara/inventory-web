@@ -21,8 +21,20 @@ right-to-left layout.
 - **Suppliers** and **warehouses**: the reference data behind the products.
 - **Reports**: stock value by category or warehouse, daily movement bars and the
   reorder list.
+- **Employees**: the team list with codes, job titles and departments, plus the
+  departments themselves and who manages each one.
+- **Attendance**: today's sheet with check-in and check-out per person, marking a
+  day absent or on leave, and a per-person summary for any date range.
+- **Leave**: requests with approve and reject; approving fills the attendance
+  sheet for those days.
+- **Custody**: what each person holds, returning units, recording a shortage, the
+  full history of one record, and a "who holds what" balance per person.
 - **Users**: admin only. Create accounts, change roles, deactivate, reset a
   password.
+
+Roles are `admin`, `manager`, `hr` and `cashier`. HR gets the people screens;
+managers get those plus purchasing, reports and custody; cashiers get the day to
+day stock screens.
 
 The navigation hides what a role cannot do, and the API enforces the same rules
 again, so a hidden button is never the only protection.

@@ -29,6 +29,15 @@ const groups: { title: TranslationKey; items: NavItem[] }[] = [
     ],
   },
   {
+    title: 'nav.section.people',
+    items: [
+      { to: '/employees', key: 'nav.employees', icon: icon('M16 19v-1a4 4 0 0 0-8 0v1M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM20 8h2m-1-1v2'), roles: ['admin', 'manager', 'hr'] },
+      { to: '/attendance', key: 'nav.attendance', icon: icon('M12 8v4l3 2M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18z') },
+      { to: '/leaves', key: 'nav.leaves', icon: icon('M8 3v4m8-4v4M4 9h16M5 5h14a1 1 0 0 1 1 1v13a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z'), roles: ['admin', 'manager', 'hr'] },
+      { to: '/custody', key: 'nav.custody', icon: icon('M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M4 7h16v12H4V7zm8 4v4'), roles: ['admin', 'manager', 'hr'] },
+    ],
+  },
+  {
     title: 'nav.section.catalog',
     items: [
       { to: '/products', key: 'nav.products', icon: icon('M4 6h16M4 12h16M4 18h10') },
@@ -117,7 +126,11 @@ export function Layout() {
             <LanguageSwitch />
             <div className="hidden items-center gap-2 sm:flex">
               <p className="text-sm font-semibold text-slate-800">{user?.name}</p>
-              <Badge tone={role === 'admin' ? 'violet' : role === 'manager' ? 'sky' : 'slate'}>
+              <Badge
+                tone={
+                  role === 'admin' ? 'violet' : role === 'manager' ? 'sky' : role === 'hr' ? 'amber' : 'slate'
+                }
+              >
                 {t(`roles.${role}` as TranslationKey)}
               </Badge>
             </div>
