@@ -16,7 +16,12 @@ import type {
   Warehouse,
 } from './types';
 
-const API_URL = (import.meta.env.VITE_API_URL ?? '').replace(/\/$/, '');
+/**
+ * The desktop build passes its API URL in at start-up (see desktop/main.cjs),
+ * so the same bundle can point at any deployment without a rebuild.
+ */
+const desktop = (window as unknown as { makhzan?: { apiUrl?: string } }).makhzan;
+const API_URL = (desktop?.apiUrl || import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
 const TOKEN_KEY = 'makhzan.token';
 
 export class ApiError extends Error {
