@@ -1,7 +1,7 @@
 {
   "name": "inventory-web",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.2.0",
   "type": "module",
   "description": "Front end for the inventory and stock management system: products, stock, movements, purchase orders and reports, in Arabic and English.",
   "scripts": {
