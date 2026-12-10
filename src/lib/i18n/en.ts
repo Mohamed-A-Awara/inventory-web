@@ -241,6 +241,7 @@ export const en = {
   'reports.out': 'Out',
   'reports.adjustment': 'Adjustment',
   'reports.share': 'Share',
+  'reports.shortage': 'Short by',
 
   'users.title': 'Users',
   'users.subtitle': 'Who can sign in, and what they are allowed to do.',

@@ -137,7 +137,7 @@ export function Reports() {
           </div>
         ) : lowStock.data && lowStock.data.items.length > 0 ? (
           <Table
-            head={[t('po.product'), t('common.sku'), t('common.quantity'), t('products.reorderLevel'), t('dash.shortage')]}
+            head={[t('po.product'), t('common.sku'), t('common.quantity'), t('products.reorderLevel'), t('reports.shortage')]}
           >
             {lowStock.data.items.map((row) => (
               <tr key={row.id} className="hover:bg-slate-50">

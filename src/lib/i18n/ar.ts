@@ -239,6 +239,7 @@ export const ar: Dictionary = {
   'reports.out': 'صادر',
   'reports.adjustment': 'جرد',
   'reports.share': 'النسبة',
+  'reports.shortage': 'النقص',
 
   'users.title': 'المستخدمون',
   'users.subtitle': 'من يستطيع الدخول، وما المسموح له.',
